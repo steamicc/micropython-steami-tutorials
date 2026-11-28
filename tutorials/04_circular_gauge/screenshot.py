@@ -10,7 +10,7 @@ Usage:
 
 METADATA = {
     "title": "Circular Gauge",
-    "widget": "screen.gauge(dist, min_val, max_val, unit)",
+    "widget": "screen.gauge(dist, min_val, max_val) + screen.value(dist, unit)",
     "description": "Distance visualized as a circular arc gauge (VL53L1X ToF)",
 }
 
@@ -19,8 +19,9 @@ def draw(screen):
     """Drawing code — runs on sim and board."""
     dist = 342
     screen.clear()
-    screen.gauge(dist, min_val=0, max_val=500, unit="mm")
+    screen.gauge(dist, min_val=0, max_val=500)
     screen.title("Distance")
+    screen.value(dist, unit="mm")
     screen.subtitle("VL53L1X ToF")
     screen.show()
 

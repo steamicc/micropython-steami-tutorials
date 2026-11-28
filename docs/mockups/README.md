@@ -1,6 +1,6 @@
 # steami\_screen — Visual Report
 
-**15 tutorials** · **15/15 PASS** (SSIM ≥ 0.85) · Generated 2026-02-19
+**15 tutorials** · **15/15 PASS** (SSIM ≥ 0.85) · Generated 2026-11-28
 
 Each card shows the SVG reference mockup alongside the Pillow simulation, with the SSIM similarity score.
 
@@ -12,8 +12,8 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <img src='01_temperature.svg' width='180' title='SVG reference'>&nbsp;<img src='01_temperature_sim.png' width='180' title='Simulation'><br>
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.value(temp, unit='C')</code><br>
-      <sub>Reads temperature from HTS221 sensor</sub><br>
-      <sub>SSIM&nbsp;0.8762&nbsp;✅</sub>
+      <sub>Board temperature (BME280 on V1c, WSEN-HIDS on V1a/V1b)</sub><br>
+      <sub>SSIM&nbsp;0.8811&nbsp;✅</sub>
     </td>
     <td align='center' valign='top' width='50%'>
       <strong><a href='../../tutorials/02_battery/main.py'>Battery</a></strong><br><br>
@@ -30,14 +30,14 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <img src='03_comfort_dual.svg' width='180' title='SVG reference'>&nbsp;<img src='03_comfort_dual_sim.png' width='180' title='Simulation'><br>
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.value() x2</code><br>
-      <sub>Temperature and humidity side by side (HTS221)</sub><br>
-      <sub>SSIM&nbsp;0.8706&nbsp;✅</sub>
+      <sub>Temperature and humidity side by side (BME280 on V1c)</sub><br>
+      <sub>SSIM&nbsp;0.8704&nbsp;✅</sub>
     </td>
     <td align='center' valign='top' width='50%'>
       <strong><a href='../../tutorials/04_circular_gauge/main.py'>Circular Gauge</a></strong><br><br>
       <img src='04_circular_gauge.svg' width='180' title='SVG reference'>&nbsp;<img src='04_circular_gauge_sim.png' width='180' title='Simulation'><br>
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
-      <br><code>screen.gauge(dist, min_val, max_val, unit)</code><br>
+      <br><code>screen.gauge(dist, min_val, max_val) + screen.value(dist, unit)</code><br>
       <sub>Distance visualized as a circular arc gauge (VL53L1X ToF)</sub><br>
       <sub>SSIM&nbsp;0.8788&nbsp;✅</sub>
     </td>
@@ -48,16 +48,16 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <img src='05_scrolling_graph.svg' width='180' title='SVG reference'>&nbsp;<img src='05_scrolling_graph_sim.png' width='180' title='Simulation'><br>
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.graph(data, min_val, max_val)</code><br>
-      <sub>Light level history as a scrolling line graph (APDS9960)</sub><br>
-      <sub>SSIM&nbsp;0.8859&nbsp;✅</sub>
+      <sub>Distance history as a scrolling line graph (VL53L1X)</sub><br>
+      <sub>SSIM&nbsp;0.8924&nbsp;✅</sub>
     </td>
     <td align='center' valign='top' width='50%'>
       <strong><a href='../../tutorials/06_dpad_menu/main.py'>D-pad Menu</a></strong><br><br>
       <img src='06_dpad_menu.svg' width='180' title='SVG reference'>&nbsp;<img src='06_dpad_menu_sim.png' width='180' title='Simulation'><br>
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.menu(items, selected)</code><br>
-      <sub>Scrollable menu navigated with D-pad buttons (MCP23009E)</sub><br>
-      <sub>SSIM&nbsp;0.8671&nbsp;✅</sub>
+      <sub>Scrollable menu navigated with the D-pad (steami.Buttons)</sub><br>
+      <sub>SSIM&nbsp;0.8721&nbsp;✅</sub>
     </td>
   </tr>
   <tr>
@@ -66,7 +66,7 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <img src='07_compass.svg' width='180' title='SVG reference'>&nbsp;<img src='07_compass_sim.png' width='180' title='Simulation'><br>
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.compass(heading)</code><br>
-      <sub>Compass rose with heading needle and cardinal labels</sub><br>
+      <sub>Compass rose turned so that the needle shows north (LIS2MDL)</sub><br>
       <sub>SSIM&nbsp;0.8585&nbsp;✅</sub>
     </td>
     <td align='center' valign='top' width='50%'>

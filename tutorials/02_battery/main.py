@@ -1,43 +1,48 @@
 """
 Tutorial 02 — Battery
 Displays the BQ27441 battery level with a progress bar.
+
+Runs on every release (V1a, V1b, V1c): steami.Battery reads the BQ27441 fuel
+gauge, and steami.Screen draws on the screen of the board. Without a battery
+the gauge does not answer: the screen then shows "--".
+Firmware: micropython-steami-lib v0.35.0 or later.
 """
 
-from machine import SPI, Pin, I2C
-import ssd1327
-import time
+import math
+from time import sleep
 
-# --- Screen setup ---
-spi = SPI(1)
-dc = Pin("DATA_COMMAND_DISPLAY")
-res = Pin("RST_DISPLAY")
-cs = Pin("CS_DISPLAY")
-from steami_ssd1327 import SSD1327Display
-display = SSD1327Display(ssd1327.WS_OLED_128X128_SPI(spi, dc, res, cs))
+from steami import Battery, Screen
+from steami_screen import GREEN
 
-# --- High-level screen API ---
-import sys
-sys.path.append("/lib")
-from steami_screen import Screen, GREEN
-
-screen = Screen(display)
+# --- Screen setup (first: its frame buffer needs one large block of RAM) ---
+screen = Screen()
+screen.begin()
 
 # --- Sensor setup ---
-i2c = I2C(1)
-# BQ27441 battery fuel gauge at default I2C address
-from bq27441 import BQ27441
-gauge = BQ27441(i2c)
+battery = Battery()
+if battery.begin():
+    print("Battery gauge:", battery.chip())
+else:
+    print("No battery gauge:", battery.error())
 
 # --- Main loop ---
 while True:
-    pct = gauge.state_of_charge()
-    mv = gauge.voltage()
+    pct = battery.percent()  # 0 to 100, 0 without a battery
+    volts = battery.voltage()  # volts, nan without a battery
+
+    if battery.is_available() and not math.isnan(volts):
+        charge = f"{pct}%"
+        millivolts = f"{round(volts * 1000)} mV"
+    else:
+        charge = "--%"
+        millivolts = "-- mV"
 
     screen.clear()
     screen.title("Battery")
-    screen.value("{}%".format(pct), y_offset=-15)
+    screen.value(charge, y_offset=-15)
     screen.bar(pct, y_offset=-12, color=GREEN)
-    screen.subtitle("{} mV".format(mv), "BQ27441")
+    screen.subtitle(millivolts, "BQ27441")
     screen.show()
 
-    time.sleep(1)
+    print("Battery:", charge, millivolts)
+    sleep(1)

@@ -14,16 +14,28 @@ On crée des tutoriels MicroPython pour la carte **STeaMi** (https://www.steami.
 
 ## Hardware de la carte STeaMi
 
+Trois releases matérielles : **V1a**, **V1b** et **V1c** (la V1c est la seule distribuée). Les capteurs
+d'environnement et l'écran changent selon la release ; la couche `steami` de micropython-steami-lib
+détecte la release et choisit la bonne puce (voir « API MicroPython »).
+
+| Fonction | V1a / V1b | V1c |
+|----------|-----------|-----|
+| Écran | SSD1327 OLED 128×128, 16 gris | GC9A01 TFT rond 240×240, 16 couleurs |
+| Température / humidité | WSEN-HIDS | BME280 |
+| Pression | WSEN-PADS | BME280 |
+| Lumière, couleur, geste | APDS9960 | **absent** |
+| Distance | VL53L1X | VL53L1X |
+| Accéléromètre, gyroscope | ISM330DL | ISM330DL |
+| Magnétomètre, boussole | LIS2MDL | LIS2MDL |
+| Batterie | BQ27441 | BQ27441 |
+| Croix directionnelle | MCP23009E | MCP23009E |
+
+Aucune carte n'a de HTS221 ni de LSM6DSL : ne pas les utiliser.
+
 - **MCU** : STM32WB55 (Cortex-M4 64MHz + Cortex-M0+ pour BLE)
-- **Écran** : SSD1327 OLED 128×128 pixels, niveaux de gris 4-bit (0-15, framebuf GS4_HMSB), bus SPI
-- **Capteur température/humidité** : HTS221 (I2C)
-- **Capteur distance laser** : VL53L1X — Time of Flight (I2C)
-- **Capteur lumière/proximité** : APDS9960 — lumière ambiante + proximité + gestes (I2C, gestes cassés actuellement)
-- **Jauge batterie** : BQ27441 (I2C)
 - **LED RGB** : 3 LEDs séparées (rouge=pyb.LED(1), verte=pyb.LED(2), bleue=pyb.LED(3)) — aussi accessibles via Pin("LED_RED"), Pin("LED_GREEN"), Pin("LED_BLUE")
-- **Speaker/Buzzer** : piézo en bitbang sur Pin("SPEAKER", Pin.OUT_PP)
-- **Boutons** : 3 boutons (A_BUTTON, B_BUTTON, MENU_BUTTON) — actifs à l'état bas avec PULL_UP
-- **D-PAD** : 4 boutons directionnels (UP/DOWN/LEFT/RIGHT) via MCP23009E expandeur I/O (I2C, addr 0x40), reset sur Pin("RST_EXPANDER"), interruption sur Pin("INT_EXPANDER")
+- **Buzzer** : `from steami import tone, no_tone` (Timer 1 sur SPEAKER)
+- **Boutons** : A, B, MENU sur le MCU + D-PAD (UP/DOWN/LEFT/RIGHT) sur l'expandeur MCP23009E — via `steami.Buttons`
 - **BLE** : Bluetooth Low Energy via `aioble`
 - **Connecteurs** : 2× Jacdac + 1× micro:bit + 1× Qwiic
 - **Bus I2C** : I2C(1) = bus interne (capteurs on-board), I2C(3) = bus externe (connecteurs)
@@ -35,28 +47,26 @@ On crée des tutoriels MicroPython pour la carte **STeaMi** (https://www.steami.
 
 ## Bibliothèque steami_screen — API haut niveau
 
-**Fichier** : `lib/steami_screen.py`
+**Sur la carte** : le paquet `steami_screen` de micropython-steami-lib, intégré au firmware
+(v0.30.0+), utilisé via `steami.Screen`. Rien à copier dans `/lib`.
 
-La bibliothèque fonctionne avec deux backends :
-- **SSD1327** (128×128, GS4_HMSB) — écran principal de la carte STeaMi
-- **GC9A01** (240×240, RGB565) — écran couleur circulaire optionnel
+**Sur PC** : `lib/steami_screen.py` est une copie de simulation (Pillow, `sim/`) pour les
+`screenshot.py`. Elle suit l'API du firmware (`gauge()` sans valeur, rose de `compass()` qui tourne)
+mais garde la mise en page 128 px.
+
+Écrans :
+- **SSD1327** (128×128, GS4_HMSB) — V1a et V1b
+- **GC9A01** (240×240, 16 couleurs) — V1c
 
 **CRITICAL** : Appeler `screen.clear()` en début de boucle et `screen.show()` **une seule fois** à la fin.
 
-### Initialisation sur la carte (SSD1327)
+### Initialisation sur la carte (toutes releases)
 
 ```python
-from machine import SPI, Pin
-import ssd1327
-from steami_ssd1327 import SSD1327Display
-from steami_screen import Screen
+from steami import Screen
 
-spi = SPI(1)
-dc = Pin("DATA_COMMAND_DISPLAY")
-res = Pin("RST_DISPLAY")
-cs = Pin("CS_DISPLAY")
-display = SSD1327Display(ssd1327.WS_OLED_128X128_SPI(spi, dc, res, cs))
-screen = Screen(display)
+screen = Screen()
+screen.begin()  # en premier : le framebuffer V1c demande un gros bloc de RAM
 ```
 
 ### Propriétés utiles
@@ -73,10 +83,11 @@ screen.title("Label")                            # texte centré en haut (y=20),
 screen.subtitle("Ligne 1", "Ligne 2")            # texte centré en bas, max 1-2 lignes
 screen.value(42, unit="mm", at="CENTER")         # grande valeur (scale×2), at="W"/"E" pour 2 valeurs
 screen.bar(val, max_val=100)                     # barre de progression horizontale
-screen.gauge(val, min_val=0, max_val=100, unit="mm")  # jauge circulaire 270° — APPELER AVANT title()
+screen.gauge(val, min_val=0, max_val=100)       # arc 270° + min/max seulement — APPELER AVANT title()
+screen.value(val, unit="mm")                     # la valeur de la jauge : appel séparé
 screen.graph(data, min_val=0, max_val=100)       # graphe scrollant (data = liste de floats)
 screen.menu(items, selected=0)                   # liste avec surlignage — PAS de subtitle compatible
-screen.compass(heading)                          # rose des vents — widget immersif seul
+screen.compass(heading)                          # rose qui tourne de -heading (aiguille = nord) — immersif
 screen.watch(hours, minutes, seconds=0)          # aiguilles analogiques — widget immersif seul
 screen.face(expression, color=LIGHT)             # smiley bitmap 8×8 — immersif (peut avoir title+subtitle)
 ```
@@ -132,9 +143,10 @@ from steami_screen import BLACK, DARK, GRAY, LIGHT, WHITE, GREEN, RED, YELLOW, B
 | `validate.py` | Lance chaque `screenshot.py`, rasterise le SVG, calcule le SSIM |
 | `generate_report.py` | Génère `docs/mockups/README.md` — galerie HTML 2 colonnes |
 | `sim/sim_backend.py` | Backend Pillow pour simuler l'écran sur PC |
-| `lib/steami_screen.py` | Bibliothèque haute niveau partagée carte + sim |
-| `lib/steami_ssd1327.py` | Wrapper SSD1327 pour la carte |
-| `lib/steami_gc9a01.py` | Wrapper GC9A01 pour la carte |
+| `lib/steami_screen.py` | Copie de simulation de `steami_screen` (PC seulement ; la carte utilise celle du firmware) |
+| `lib/steami_ssd1327.py` | Ancien wrapper SSD1327 (remplacé par `steami_screen.SSD1327Display` du firmware) |
+| `lib/steami_gc9a01.py` | Ancien wrapper GC9A01 (remplacé par `steami_screen.GC9A01Display` du firmware) |
+| `tools/board_validate.py` | Exécute le `draw()` de chaque `screenshot.py` sur la carte via `steami.Screen`, compare l'image |
 | `lib/steami_colors.py` | Constantes couleurs |
 | `docs/design-constraints.md` | Zones de layout, contraintes widgets (2 écrans) |
 | `docs/layout-zones.svg` | Schéma SVG comparatif 128×128 vs 240×240 |
@@ -147,7 +159,7 @@ from steami_screen import BLACK, DARK, GRAY, LIGHT, WHITE, GREEN, RED, YELLOW, B
 ```python
 METADATA = {
     "title": "Nom affiché dans la galerie",
-    "widget": "screen.gauge(val, min_val, max_val, unit)",
+    "widget": "screen.gauge(val, min_val, max_val) + screen.value(val, unit)",
     "description": "Description courte en anglais",
 }
 
@@ -188,13 +200,13 @@ print("Saved:", out_path)
 
 | Dossier | Widget principal | Capteur/composant |
 |---------|-----------------|-------------------|
-| `01_temperature` | `value()` + `bar()` | HTS221 température |
-| `02_battery` | `value()` + `gauge()` | BQ27441 état de charge |
-| `03_comfort_dual` | `value("W")` + `value("E")` | HTS221 temp + humidité |
-| `04_circular_gauge` | `gauge()` | VL53L1X distance |
+| `01_temperature` | `value()` | `Temperature` (BME280 / WSEN-HIDS) |
+| `02_battery` | `value()` + `bar()` | BQ27441 état de charge |
+| `03_comfort_dual` | `value("W")` + `value("E")` | `Temperature` + `Humidity` |
+| `04_circular_gauge` | `gauge()` + `value()` | VL53L1X distance |
 | `05_scrolling_graph` | `graph()` | VL53L1X historique |
-| `06_dpad_menu` | `menu()` | MCP23009E D-PAD navigation |
-| `07_compass` | `compass()` | heading simulé |
+| `06_dpad_menu` | `menu()` | `Buttons` (D-PAD) |
+| `07_compass` | `compass()` | `Compass` (LIS2MDL) |
 | `08_smiley_angry` | `face("angry")` | — |
 | `08_smiley_happy` | `face("happy")` | — |
 | `08_smiley_love` | `face("love")` | — |
@@ -239,74 +251,46 @@ print("Saved:", out_path)
 
 ## API MicroPython — Patterns vérifiés
 
-### Capteurs I2C
+Passer par la couche `steami` (firmware v0.28.0+) : le même code tourne sur V1a, V1b et V1c.
+Voir https://github.com/steamicc/micropython-steami-lib/blob/main/lib/steami/README.md
+
+### Capteurs
 ```python
-from machine import I2C
-i2c = I2C(1)
+from steami import Temperature, Humidity, Pressure, Distance, Battery, Compass
 
-from hts221 import HTS221
-capteur = HTS221(i2c)
-capteur.temperature()  # float °C
-capteur.humidity()     # float %
-
-from vl53l1x import VL53L1X
-capteur = VL53L1X(i2c)
-capteur.read()  # int mm
-
-from apds9960 import uAPDS9960 as APDS9960
-capteur = APDS9960(i2c)
-capteur.enableLightSensor()
-capteur.readAmbientLight()   # int lux
-capteur.enableProximitySensor()
-capteur.readProximity()      # int 0-255
-
-from bq27441 import BQ27441
-capteur = BQ27441(i2c)
-capteur.state_of_charge()    # int %
-capteur.voltage()            # int mV
-capteur.current_average()    # float mA
-capteur.capacity_remaining() # int mAh
-capteur.capacity_full()      # int mAh
+t = Temperature()
+if not t.begin():          # False si le capteur ne répond pas ; t.error() dit pourquoi
+    print(t.error())
+t.read()                   # °C, nan sans capteur ; t.chip() = "BME280" sur V1c
+Humidity().read()          # % RH, nan sans capteur
+Pressure().read()          # hPa
+Distance().read()          # mm, -1 sans cible ou sans capteur
+b = Battery()
+b.percent(); b.voltage()   # %, V (nan sans batterie)
+Compass().heading()        # degrés depuis le nord, carte à plat ; calibrate(12)
 ```
+
+`Light`, `Color`, `Gesture` (APDS9960) n'existent que sur V1a/V1b : sur V1c `begin()` renvoie False (E20).
+Les widgets affichent `--` pour une valeur `nan` (firmware v0.32.5+).
 
 ### Boutons et D-PAD
 ```python
-from machine import Pin
-bouton_a = Pin("A_BUTTON", Pin.IN, Pin.PULL_UP)   # value() == 0 = appuyé
-bouton_b = Pin("B_BUTTON", Pin.IN, Pin.PULL_UP)
-bouton_menu = Pin("MENU_BUTTON", Pin.IN, Pin.PULL_UP)
-
-from mcp23009e import MCP23009E
-from mcp23009e.const import *
-reset = Pin("RST_EXPANDER", Pin.OUT)
-mcp = MCP23009E(i2c, address=MCP23009_I2C_ADDR, reset_pin=reset)
-mcp.setup(MCP23009_BTN_UP, MCP23009_DIR_INPUT, pullup=MCP23009_PULLUP)
-mcp.get_level(MCP23009_BTN_UP)  # MCP23009_LOGIC_LOW = appuyé
-# Interruptions (optionnel)
-mcp.interrupt_on_change(MCP23009_BTN_UP, callback)
+from steami import Buttons
+buttons = Buttons()
+buttons.begin()
+buttons.was_pressed("UP")   # True une fois par appui : "A", "B", "MENU", "UP", "DOWN", "LEFT", "RIGHT"
+buttons.is_pressed("A")
 ```
 
-### LED RGB et Speaker
+### LED RGB et buzzer
 ```python
 import pyb
 led_rouge = pyb.LED(1)  # pyb.LED(2)=vert, pyb.LED(3)=bleu
 led_rouge.on() ; led_rouge.off()
 
-from machine import Pin
-from time import sleep_us, ticks_us, ticks_add, ticks_diff
-speaker = Pin("SPEAKER", Pin.OUT_PP)
-
-def tone(pin, freq, duration_ms):
-    if freq == 0:
-        from time import sleep
-        sleep(duration_ms / 1000)
-        return
-    period_us = 1_000_000 // freq
-    half_period = period_us // 2
-    end_time = ticks_add(ticks_us(), duration_ms * 1000)
-    while ticks_diff(end_time, ticks_us()) > 0:
-        pin.on(); sleep_us(half_period)
-        pin.off(); sleep_us(half_period)
+from steami import tone, no_tone
+tone(440)       # jusqu'à no_tone()
+tone(880, 200)  # 200 ms, sans bloquer
 ```
 
 ### Écran — fonctions bas niveau (sans steami_screen)
@@ -326,6 +310,7 @@ display.show()
 - **Langue du code** : anglais pour les commentaires et noms de fonctions
 - **Langue des textes écran** : anglais sans accents (limitation ASCII 7-bit du driver)
 - **Fichiers autonomes** : chaque `main.py` contient tout (pas de module partagé)
+- **Toutes releases** : capteurs via la couche `steami`, écran via `steami.Screen` ; gérer l'absence de capteur (`nan`, `-1`)
 - **Pattern capteur** : étape 1 (écran) → 2 (capteur) → 3 (lire) → 4 (afficher) → 5 (boucle)
 - **Sleep** : 0.5s par défaut, 0.1s pour les boutons, 2s pour la batterie
 - **Print série** : toujours en parallèle de l'affichage écran

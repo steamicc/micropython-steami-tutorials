@@ -16,8 +16,8 @@
     <!-- Selected item with highlight bar -->
     <rect x="23.4" y="95.3" width="153.1" height="21.9" fill="#666"/>
     <text x="53.6" y="110.9" fill="#fff" font-family="monospace" font-size="13">&gt; Distance</text>
-    <text x="62.0" y="132.8" fill="#999" font-family="monospace" font-size="13">Light</text>
+    <text x="62.0" y="132.8" fill="#999" font-family="monospace" font-size="13">Pressure</text>
     <text x="66.7" y="154.7" fill="#999" font-family="monospace" font-size="13">Battery</text>
-    <text x="71.9" y="176.6" fill="#999" font-family="monospace" font-size="13">Proximity</text>
+    <text x="71.9" y="176.6" fill="#999" font-family="monospace" font-size="13">Compass</text>
   </g>
 </svg>

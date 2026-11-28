@@ -1,31 +1,28 @@
 """
 Tutorial 05 — Scrolling Graph
-Displays APDS9960 ambient light with a scrolling line graph.
+Displays the VL53L1X distance with a scrolling line graph.
+
+This tutorial used the APDS-9960 light sensor, which only V1a and V1b have.
+It now graphs the distance, measured on every release (V1a, V1b, V1c): move a
+hand in front of the sensor to draw the curve. A reading without a target is
+kept as nan: the curve leaves a gap there and the value shows "--".
+Firmware: micropython-steami-lib v0.35.0 or later.
 """
 
-from machine import SPI, Pin, I2C
-import ssd1327
-import time
+from time import sleep
 
-# --- Screen setup ---
-spi = SPI(1)
-dc = Pin("DATA_COMMAND_DISPLAY")
-res = Pin("RST_DISPLAY")
-cs = Pin("CS_DISPLAY")
-from steami_ssd1327 import SSD1327Display
-display = SSD1327Display(ssd1327.WS_OLED_128X128_SPI(spi, dc, res, cs))
+from steami import Distance, Screen
 
-# --- High-level screen API ---
-import sys
-sys.path.append("/lib")
-from steami_screen import Screen
-
-screen = Screen(display)
+# --- Screen setup (first: its frame buffer needs one large block of RAM) ---
+screen = Screen()
+screen.begin()
 
 # --- Sensor setup ---
-i2c = I2C(1)
-from apds9960 import APDS9960
-sensor = APDS9960(i2c)
+distance = Distance()
+if distance.begin():
+    print("Distance sensor:", distance.chip())
+else:
+    print("No distance sensor:", distance.error())
 
 # --- Data buffer (scrolling window) ---
 MAX_POINTS = 20
@@ -33,15 +30,16 @@ data = []
 
 # --- Main loop ---
 while True:
-    lux = sensor.read_light()
-    data.append(lux)
+    dist = distance.read()  # mm, -1 without a target or a sensor
+    data.append(dist if dist >= 0 else float("nan"))
     if len(data) > MAX_POINTS:
         data.pop(0)
 
     screen.clear()
-    screen.title("Light (lux)")
+    screen.title("Dist. (mm)")
     screen.graph(data, min_val=0, max_val=1000)
-    screen.subtitle("APDS9960", "20s window")
+    screen.subtitle("VL53L1X", "20s window")
     screen.show()
 
-    time.sleep(1)
+    print("Distance:", dist, "mm")
+    sleep(1)

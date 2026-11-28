@@ -9,7 +9,7 @@
   <circle cx="100" cy="100" r="95" fill="#000"/>
   <g clip-path="url(#circle-clip-05)">
     <!-- Title -->
-    <text x="100" y="43" text-anchor="middle" fill="#999" font-family="monospace" font-size="13">Light (lux)</text>
+    <text x="100" y="43" text-anchor="middle" fill="#999" font-family="monospace" font-size="13">Dist. (mm)</text>
     <!-- Current value -->
     <text x="100" y="63" text-anchor="middle" fill="#fff" font-family="monospace" font-size="17" font-weight="bold">847</text>
     <!-- Y-axis labels -->
@@ -26,7 +26,7 @@
     <polyline fill="none" stroke="#bbb" stroke-width="2"
               points="33,112 40,110 48,107 56,109 63,104 71,98 78,95 86,97 93,94 101,91 108,93 116,90 124,92 131,89 139,91 146,90 154,93 161,91 169,88 177,72"/>
     <!-- Subtitle -->
-    <text x="100" y="157" text-anchor="middle" fill="#666" font-family="monospace" font-size="10">APDS9960</text>
+    <text x="100" y="157" text-anchor="middle" fill="#666" font-family="monospace" font-size="10">VL53L1X</text>
     <text x="100" y="174" text-anchor="middle" fill="#666" font-family="monospace" font-size="10">20s window</text>
   </g>
 </svg>

@@ -11,7 +11,7 @@ Usage:
 METADATA = {
     "title": "Comfort (dual)",
     "widget": "screen.value() x2",
-    "description": "Temperature and humidity side by side (HTS221)",
+    "description": "Temperature and humidity side by side (BME280 on V1c)",
 }
 
 
@@ -21,10 +21,12 @@ def draw(screen):
     hum = 45
     screen.clear()
     screen.title("Comfort")
-    screen.line(64, 32, 64, 96, color=DARK)
+    cx, cy = screen.center
+    half = screen.radius // 2
+    screen.line(cx, cy - half, cx, cy + half, color=DARK)
     screen.value(temp, unit="°C", at="W", label="TEMP")
     screen.value(int(hum), unit="%", at="E", label="HUM")
-    screen.subtitle("Comfortable", "HTS221", color=GREEN)
+    screen.subtitle("Comfortable", "BME280", color=GREEN)
     screen.show()
 
 

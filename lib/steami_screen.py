@@ -200,11 +200,13 @@ class Screen:
         if fill_w > 0:
             self._fill_rect(bx, by, fill_w, bar_h, color)
 
-    def gauge(self, val, min_val=0, max_val=100, unit=None, color=LIGHT):
+    def gauge(self, val, min_val=0, max_val=100, color=LIGHT):
         """Draw a circular arc gauge (270 deg, gap at bottom).
 
-        The arc is drawn close to the screen border.  Call gauge() before
-        title() so that text layers on top of the arc.
+        The arc is drawn close to the screen border, with its min and max
+        labels. As in micropython-steami-lib, it draws no value: show it with
+        a separate value() call. Call gauge() before title() so that text
+        layers on top of the arc.
         """
         cx, cy = self.center
         arc_w = max(5, self.radius // 9)
@@ -220,27 +222,6 @@ class Screen:
         if ratio > 0:
             self._draw_arc(cx, cy, r, start_angle, int(sweep * ratio),
                            color, arc_w)
-
-        # Value + unit centered as a block
-        text = str(val)
-        char_h = self.CHAR_H * 2  # scale=2
-        tw = len(text) * self.CHAR_W * 2
-        if unit:
-            gap = char_h // 3
-            unit_h = self.CHAR_H
-            block_h = char_h + gap + unit_h
-            vy = cy - block_h // 2
-        else:
-            vy = cy - char_h // 2
-        vx = cx - tw // 2
-        self._draw_scaled_text(text, vx, vy, WHITE, 2)
-        if unit:
-            ux = cx - len(unit) * self.CHAR_W // 2
-            uy = vy + char_h + gap
-            if hasattr(self._d, 'draw_medium_text'):
-                self._d.draw_medium_text(unit, ux, uy, LIGHT)
-            else:
-                self._d.text(unit, ux, uy, LIGHT)
 
         # Min/max labels at arc endpoints (slightly inward to stay visible)
         min_t = str(int(min_val))
@@ -349,16 +330,24 @@ class Screen:
                 self._d.text("  " + items[i], 18, iy, GRAY)
 
     def compass(self, heading, color=LIGHT):
-        """Draw a compass with a rotating needle."""
+        """Draw a compass rose whose needle points to the north.
+
+        heading is the direction the top of the screen points to, in degrees
+        clockwise from north. As in micropython-steami-lib, the whole rose
+        (needle, ticks and upright N/E/S/W letters) turns by -heading: at
+        heading=0 the N is at the top, at heading=90 it is on the left.
+        """
         cx, cy = self.center
         r = self.radius - 12
+        turn = -heading
 
         # Rose circles
         self._draw_circle(cx, cy, r, DARK)
         self._draw_circle(cx, cy, int(r * 0.7), DARK)
 
-        # Cardinal labels
+        # Cardinal labels (they move with the rose but stay upright)
         for label, angle in (("N", 0), ("E", 90), ("S", 180), ("W", 270)):
+            angle += turn
             lx = cx + int((r + 5) * math.sin(math.radians(angle)))
             ly = cy - int((r + 5) * math.cos(math.radians(angle)))
             c = WHITE if label == "N" else GRAY
@@ -368,7 +357,7 @@ class Screen:
         for angle in range(0, 360, 45):
             inner = r - 6
             outer = r
-            rad = math.radians(angle)
+            rad = math.radians(angle + turn)
             x1 = cx + int(inner * math.sin(rad))
             y1 = cy - int(inner * math.cos(rad))
             x2 = cx + int(outer * math.sin(rad))
@@ -376,8 +365,8 @@ class Screen:
             c = LIGHT if angle % 90 == 0 else DARK
             self._line(x1, y1, x2, y2, c)
 
-        # Needle
-        rad = math.radians(heading)
+        # Needle, towards the north of the rose
+        rad = math.radians(turn)
         needle_len = int(r * 0.85)
         half_w = 3
 

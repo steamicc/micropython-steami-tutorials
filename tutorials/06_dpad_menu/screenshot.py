@@ -11,13 +11,13 @@ Usage:
 METADATA = {
     "title": "D-pad Menu",
     "widget": "screen.menu(items, selected)",
-    "description": "Scrollable menu navigated with D-pad buttons (MCP23009E)",
+    "description": "Scrollable menu navigated with the D-pad (steami.Buttons)",
 }
 
 
 def draw(screen):
     """Drawing code — runs on sim and board."""
-    items = ["Temperature", "Humidity", "Distance", "Light", "Battery", "Proximity"]
+    items = ["Temperature", "Humidity", "Distance", "Pressure", "Battery", "Compass"]
     selected = 2
     screen.clear()
     screen.title("Menu")

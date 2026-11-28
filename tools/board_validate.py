@@ -8,6 +8,12 @@ the board render against the simulator PNG and the SVG reference.
 
 This lets you verify that steami_screen behaves correctly on real hardware.
 
+The drawing code runs on the steami_screen library frozen in the firmware,
+through steami.Screen: the 128 px grey SSD1327 on V1a/V1b, the 240 px colour
+GC9A01 on V1c (firmware micropython-steami-lib v0.35.0 or later). The local
+lib/ copy is only used by the PC simulator: frozen modules come before /lib on
+the board, so uploading it would change nothing.
+
 Prerequisites:
     pip install mpremote Pillow numpy scikit-image cairosvg
     The board must be connected via USB.
@@ -15,14 +21,14 @@ Prerequisites:
 Usage:
     python tools/board_validate.py                    # validate all tutorials
     python tools/board_validate.py 04_circular_gauge  # one tutorial
-    python tools/board_validate.py --upload-libs      # upload lib/ first
     python tools/board_validate.py --threshold 0.60   # custom threshold
 
 Note on expected scores:
     Board vs sim: ~0.60–0.80 (board uses 8x8 pixel font, sim uses TrueType)
     Board vs ref: ~0.55–0.75
     These differences are normal and expected — the board score shows the real
-    rendering gap between the hardware and the simulation.
+    rendering gap between the hardware and the simulation. On a V1c the board
+    draws the 240 px layout with the Spleen fonts, so expect lower scores.
 """
 
 import argparse
@@ -45,39 +51,35 @@ if LIB_DIR not in sys.path:
 
 DEFAULT_THRESHOLD = 0.50
 
-# Board runner template — injected with the draw() body, runs via mpremote
+# Board runner template — injected with the draw() body, runs via mpremote.
+# steami.Screen picks the screen of the release; the frame of its driver is
+# printed in hex by chunks (a single hex string of the 28 800-byte V1c frame
+# would need too much RAM), after its size and, on the GC9A01, its palette.
 _BOARD_TEMPLATE = """\
-import sys
-sys.path.append("/lib")
-import ssd1327
-from machine import SPI, Pin
-from steami_ssd1327 import SSD1327Display
+from binascii import hexlify
+from steami import Screen, Steami
 from steami_screen import (
-    Screen, BLACK, DARK, GRAY, LIGHT, WHITE, GREEN, RED, YELLOW, BLUE
+    BLACK, DARK, GRAY, LIGHT, WHITE, GREEN, RED, YELLOW, BLUE
 )
 
-spi = SPI(1)
-dc  = Pin("DATA_COMMAND_DISPLAY")
-res = Pin("RST_DISPLAY")
-cs  = Pin("CS_DISPLAY")
-raw = ssd1327.WS_OLED_128X128_SPI(spi, dc, res, cs)
-display = SSD1327Display(raw)
-screen = Screen(display)
+screen = Screen()
+if not screen.begin():
+    print("ERROR: no screen:", screen.error())
+    raise SystemExit
 
 {draw_body}
 
-# --- Framebuffer dump (GS4_HMSB, 8192 bytes) ---
-try:
-    buf = bytes(raw.buf)
-except AttributeError:
-    try:
-        buf = bytes(raw.buffer)
-    except AttributeError:
-        import framebuf as _fb
-        _tmp = bytearray(8192)
-        _fb.FrameBuffer(_tmp, 128, 128, _fb.GS4_HMSB).blit(raw.framebuf, 0, 0)
-        buf = bytes(_tmp)
-print("FB:" + buf.hex())
+# --- Framebuffer dump (GS4_HMSB: 8192 bytes on 128 px, 28800 on 240 px) ---
+raw = Steami.display()._raw
+print("SIZE:%dx%d" % (raw.width, raw.height))
+if screen.chip() == "GC9A01":
+    from gc9a01 import PALETTE
+    print("PAL:" + ",".join("%d.%d.%d" % c for c in PALETTE))
+buf = memoryview(raw.buffer)
+print("FB:", end="")
+for i in range(0, len(buf), 256):
+    print(hexlify(buf[i:i + 256]).decode(), end="")
+print()
 """
 
 
@@ -134,8 +136,32 @@ def build_board_script(draw_body):
     return _BOARD_TEMPLATE.format(draw_body=draw_body)
 
 
+def parse_board_output(stdout):
+    """Return (dump, error) from what the board script printed.
+
+    dump is a dict with "hex" (the frame), "width", "height" and "palette"
+    (a list of 16 RGB tuples on the GC9A01, None on the grey SSD1327).
+    """
+    dump = {"hex": None, "width": 128, "height": 128, "palette": None}
+    for line in stdout.splitlines():
+        if line.startswith("SIZE:"):
+            width, height = line[5:].strip().split("x")
+            dump["width"], dump["height"] = int(width), int(height)
+        elif line.startswith("PAL:"):
+            dump["palette"] = [
+                tuple(int(v) for v in color.split("."))
+                for color in line[4:].strip().split(",")
+            ]
+        elif line.startswith("FB:"):
+            dump["hex"] = line[3:].strip()
+    if dump["hex"] is None:
+        # No FB: line found — show what the board printed for debugging
+        return None, f"No 'FB:' line in board output:\n{stdout.strip()}"
+    return dump, None
+
+
 def run_on_board(script):
-    """Write script to a temp file, run via mpremote, return (hex_data, error)."""
+    """Write script to a temp file, run via mpremote, return (dump, error)."""
     with tempfile.NamedTemporaryFile(
         mode="w", suffix=".py", delete=False, prefix="steami_cap_"
     ) as f:
@@ -152,13 +178,7 @@ def run_on_board(script):
         if result.returncode != 0:
             return None, result.stderr.strip() or result.stdout.strip()
 
-        for line in result.stdout.splitlines():
-            if line.startswith("FB:"):
-                return line[3:].strip(), None
-
-        # No FB: line found — show what the board printed for debugging
-        output = result.stdout.strip()
-        return None, f"No 'FB:' line in board output:\n{output}"
+        return parse_board_output(result.stdout)
 
     except subprocess.TimeoutExpired:
         return None, "mpremote timed out (30s)"
@@ -172,28 +192,32 @@ def run_on_board(script):
 # GS4_HMSB framebuffer decoding
 # ---------------------------------------------------------------------------
 
-def gs4_hmsb_to_image(hex_data, width=128, height=128):
+def gs4_hmsb_to_image(hex_data, width=128, height=128, palette=None):
     """Decode a GS4_HMSB hex dump to a PIL RGB image.
 
     GS4_HMSB: 4 bits per pixel, high nibble = left pixel.
-    Each byte encodes two adjacent pixels.
+    Each byte encodes two adjacent pixels. Without a palette a pixel is a
+    grey level (SSD1327); with one it is an index into it (GC9A01).
     """
-    from PIL import Image
     import numpy as np
+    from PIL import Image
 
     raw = bytes.fromhex(hex_data)
-    if len(raw) != width * height // 2:
-        raise ValueError(
-            f"Expected {width * height // 2} bytes, got {len(raw)}"
-        )
+    expected = (width + 1) // 2 * height
+    if len(raw) != expected:
+        raise ValueError(f"Expected {expected} bytes, got {len(raw)}")
 
-    pixels = []
-    for byte in raw:
-        pixels.append(((byte >> 4) & 0xF) * 17)  # high nibble → 0-255
-        pixels.append((byte & 0xF) * 17)           # low nibble  → 0-255
+    data = np.frombuffer(raw, dtype=np.uint8).reshape(height, (width + 1) // 2)
+    levels = np.empty((height, data.shape[1] * 2), dtype=np.uint8)
+    levels[:, 0::2] = data >> 4    # high nibble → left pixel
+    levels[:, 1::2] = data & 0x0F  # low nibble  → right pixel
+    levels = levels[:, :width]
 
-    arr = np.array(pixels, dtype=np.uint8).reshape(height, width)
-    return Image.fromarray(arr, "L").convert("RGB")
+    if palette is None:
+        grey = levels * 17  # 0-15 → 0-255
+        return Image.fromarray(grey, "L").convert("RGB")
+    lut = np.array(palette, dtype=np.uint8)
+    return Image.fromarray(lut[levels], "RGB")
 
 
 # ---------------------------------------------------------------------------
@@ -255,27 +279,6 @@ def generate_diff_image(img_path_a, img_path_b, out_path):
 
 
 # ---------------------------------------------------------------------------
-# Optional: upload library files to the board
-# ---------------------------------------------------------------------------
-
-def upload_libs():
-    """Upload steami_screen library files to /lib on the board."""
-    libs = ["steami_screen.py", "steami_ssd1327.py", "steami_colors.py"]
-    for lib in libs:
-        src = os.path.join(LIB_DIR, lib)
-        dst = f":lib/{lib}"
-        print(f"  Uploading {lib} → {dst}")
-        result = subprocess.run(
-            ["mpremote", "connect", "auto", "fs", "cp", src, dst],
-            capture_output=True, text=True, timeout=15,
-        )
-        if result.returncode != 0:
-            print(f"  ERROR: {result.stderr.strip()}")
-            return False
-    return True
-
-
-# ---------------------------------------------------------------------------
 # Per-tutorial validation
 # ---------------------------------------------------------------------------
 
@@ -299,16 +302,21 @@ def validate_tutorial(tutorial_name, threshold):
     # Step 2: Run on board and get framebuffer
     print("  [2/4] Running on board (mpremote)...")
     script = build_board_script(draw_body)
-    hex_data, err = run_on_board(script)
-    if hex_data is None:
+    dump, err = run_on_board(script)
+    if dump is None:
         print(f"  ERROR: {err}")
         return False
-    print(f"  Received {len(hex_data)//2} bytes from board")
+    print(
+        f"  Received {len(dump['hex']) // 2} bytes from board "
+        f"({dump['width']}x{dump['height']})"
+    )
 
     # Step 3: Decode and save board PNG
     print("  [3/4] Decoding framebuffer...")
     try:
-        board_img = gs4_hmsb_to_image(hex_data)
+        board_img = gs4_hmsb_to_image(
+            dump["hex"], dump["width"], dump["height"], dump["palette"]
+        )
     except (ValueError, Exception) as e:
         print(f"  ERROR decoding framebuffer: {e}")
         return False
@@ -362,10 +370,6 @@ def main():
         help="Tutorial names to validate (default: all)"
     )
     parser.add_argument(
-        "--upload-libs", action="store_true",
-        help="Upload lib/ files to the board before validating"
-    )
-    parser.add_argument(
         "--threshold", type=float, default=DEFAULT_THRESHOLD,
         help=f"SSIM threshold for board comparisons (default: {DEFAULT_THRESHOLD})"
     )
@@ -387,14 +391,6 @@ def main():
     if not tutorials:
         print("No tutorials found.")
         return
-
-    # Optional library upload
-    if args.upload_libs:
-        print("Uploading library files to board...")
-        if not upload_libs():
-            print("ERROR: library upload failed, aborting.")
-            sys.exit(1)
-        print("Libraries uploaded.")
 
     print(
         f"\nBoard validation: {len(tutorials)} tutorial(s), "
