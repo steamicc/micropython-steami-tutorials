@@ -11,7 +11,7 @@ Usage:
 METADATA = {
     "title": "Compass",
     "widget": "screen.compass(heading)",
-    "description": "Compass rose with heading needle and cardinal labels",
+    "description": "Compass rose turned so that the needle shows north (LIS2MDL)",
 }
 
 

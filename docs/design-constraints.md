@@ -3,6 +3,12 @@
 Guide de référence pour concevoir des affichages avec `steami_screen`.
 L'API est identique sur les deux écrans ; seules les valeurs numériques changent.
 
+> Les valeurs de ce guide sont celles de la copie de simulation `lib/steami_screen.py`,
+> qui sert aux captures `screenshot.py`. Sur la carte, les tutoriels utilisent la
+> bibliothèque `steami_screen` intégrée au firmware (via `steami.Screen`), qui met la mise
+> en page de 128 px à l'échelle sur l'écran de 240 px : voir son
+> [README](https://github.com/steamicc/micropython-steami-lib/blob/main/lib/steami_screen/README.md).
+
 ---
 
 ## Écrans supportés
@@ -137,7 +143,7 @@ Le titre est toujours centré horizontalement.
 
 ---
 
-### `gauge(val, min_val, max_val, unit=None)`
+### `gauge(val, min_val, max_val)`
 
 | | 128×128 | 240×240 |
 |--|---------|---------|
@@ -147,6 +153,8 @@ Le titre est toujours centré horizontalement.
 | Appel conseillé | `gauge()` **avant** `title()` | idem |
 
 La plage non remplie (gap) est en bas. Les étiquettes min/max sont aux extrémités de l'arc.
+`gauge()` ne dessine que l'arc et ses étiquettes min/max : la valeur s'affiche avec un appel
+séparé, par exemple `screen.gauge(dist, 0, 500)` puis `screen.value(dist, unit="mm")`.
 
 ---
 
@@ -184,6 +192,10 @@ La plage non remplie (gap) est en bas. Les étiquettes min/max sont aux extrémi
 | Labels cardinaux | r + 5 = **57 px** du centre | r + 5 = **113 px** du centre |
 | Longueur aiguille | r × 0.85 = **44 px** | r × 0.85 = **91 px** |
 | Usage | **Immersif uniquement** | **Immersif uniquement** |
+
+`heading` est la direction vers laquelle pointe le haut de l'écran, en degrés depuis le nord
+(sens horaire). Toute la rose (aiguille, graduations, lettres N/E/S/W restées droites) tourne
+de `-heading` : l'aiguille et le N montrent le vrai nord.
 
 ---
 

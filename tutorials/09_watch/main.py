@@ -1,26 +1,21 @@
 """
 Tutorial 09 — Analog Watch
 Displays an analog clock face using the built-in RTC.
+
+Runs on every release (V1a, V1b, V1c): the RTC is in the microcontroller.
+It does not know the time of day until it is set: set it from the computer
+with `mpremote rtc --set` before running the program.
+Firmware: micropython-steami-lib v0.35.0 or later.
 """
 
-from machine import SPI, Pin, RTC
-import ssd1327
-import time
+from time import sleep_ms
 
-# --- Screen setup ---
-spi = SPI(1)
-dc = Pin("DATA_COMMAND_DISPLAY")
-res = Pin("RST_DISPLAY")
-cs = Pin("CS_DISPLAY")
-from steami_ssd1327 import SSD1327Display
-display = SSD1327Display(ssd1327.WS_OLED_128X128_SPI(spi, dc, res, cs))
+from machine import RTC
+from steami import Screen
 
-# --- High-level screen API ---
-import sys
-sys.path.append("/lib")
-from steami_screen import Screen
-
-screen = Screen(display)
+# --- Screen setup (first: its frame buffer needs one large block of RAM) ---
+screen = Screen()
+screen.begin()
 
 # --- RTC setup ---
 rtc = RTC()
@@ -33,4 +28,5 @@ while True:
     screen.watch(h, m, s)
     screen.show()
 
-    time.sleep(0.5)
+    print(f"Time: {h:02d}:{m:02d}:{s:02d}")
+    sleep_ms(500)

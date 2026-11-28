@@ -1,40 +1,41 @@
 """
 Tutorial 04 — Circular Gauge
 Displays VL53L1X time-of-flight distance with an arc gauge.
+
+Runs on every release (V1a, V1b, V1c): steami.Distance reads the VL53L1X.
+gauge() draws the arc only (with its min and max): the value is drawn by a
+separate value() call. Without a target in range the sensor gives -1, shown
+as "--".
+Firmware: micropython-steami-lib v0.35.0 or later.
 """
 
-from machine import SPI, Pin, I2C
-import ssd1327
-import time
+from time import sleep_ms
 
-# --- Screen setup ---
-spi = SPI(1)
-dc = Pin("DATA_COMMAND_DISPLAY")
-res = Pin("RST_DISPLAY")
-cs = Pin("CS_DISPLAY")
-from steami_ssd1327 import SSD1327Display
-display = SSD1327Display(ssd1327.WS_OLED_128X128_SPI(spi, dc, res, cs))
+from steami import Distance, Screen
 
-# --- High-level screen API ---
-import sys
-sys.path.append("/lib")
-from steami_screen import Screen
-
-screen = Screen(display)
+# --- Screen setup (first: its frame buffer needs one large block of RAM) ---
+screen = Screen()
+screen.begin()
 
 # --- Sensor setup ---
-i2c = I2C(1)
-from vl53l1x import VL53L1X
-sensor = VL53L1X(i2c)
+distance = Distance()
+if distance.begin():
+    print("Distance sensor:", distance.chip())
+else:
+    print("No distance sensor:", distance.error())
+
+MAX_DIST = 500  # mm, the end of the gauge
 
 # --- Main loop ---
 while True:
-    dist = sensor.read()
+    dist = distance.read()  # mm, -1 without a target or a sensor
 
     screen.clear()
-    screen.gauge(dist, min_val=0, max_val=500, unit="mm")
+    screen.gauge(max(dist, 0), min_val=0, max_val=MAX_DIST)
     screen.title("Distance")
+    screen.value(dist if dist >= 0 else "--", unit="mm")
     screen.subtitle("VL53L1X ToF")
     screen.show()
 
-    time.sleep(0.2)
+    print("Distance:", dist, "mm")
+    sleep_ms(200)

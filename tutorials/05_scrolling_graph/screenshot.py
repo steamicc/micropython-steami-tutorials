@@ -11,7 +11,7 @@ Usage:
 METADATA = {
     "title": "Scrolling Graph",
     "widget": "screen.graph(data, min_val, max_val)",
-    "description": "Light level history as a scrolling line graph (APDS9960)",
+    "description": "Distance history as a scrolling line graph (VL53L1X)",
 }
 
 
@@ -19,9 +19,9 @@ def draw(screen):
     """Drawing code — runs on sim and board."""
     data = [350, 375, 410, 390, 450, 525, 560, 540, 575, 610, 590, 625, 600, 640, 610, 625, 590, 610, 650, 847]
     screen.clear()
-    screen.title("Light (lux)")
+    screen.title("Dist. (mm)")
     screen.graph(data, min_val=0, max_val=1000)
-    screen.subtitle("APDS9960", "20s window")
+    screen.subtitle("VL53L1X", "20s window")
     screen.show()
 
 

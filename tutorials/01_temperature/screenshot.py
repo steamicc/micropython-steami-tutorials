@@ -11,7 +11,7 @@ Usage:
 METADATA = {
     "title": "Temperature",
     "widget": "screen.value(temp, unit='C')",
-    "description": "Reads temperature from HTS221 sensor",
+    "description": "Board temperature (BME280 on V1c, WSEN-HIDS on V1a/V1b)",
 }
 
 
@@ -21,7 +21,7 @@ def draw(screen):
     screen.clear()
     screen.title("Temperature")
     screen.value(temp, unit="°C")
-    screen.subtitle("HTS221 sensor")
+    screen.subtitle("BME280")  # temperature.chip() on a V1c
     screen.show()
 
 

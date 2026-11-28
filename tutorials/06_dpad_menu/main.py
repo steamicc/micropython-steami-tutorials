@@ -1,55 +1,44 @@
 """
 Tutorial 06 — D-pad Menu
 Displays a scrollable menu navigated with the D-pad buttons.
+
+Runs on every release (V1a, V1b, V1c): steami.Buttons reads the D-pad on the
+MCP23009E expander, and A, B and MENU on the microcontroller. UP and DOWN move
+the selection, A prints the selected item on the serial console.
+The items name functions that every release has.
+Firmware: micropython-steami-lib v0.35.0 or later.
 """
 
-from machine import SPI, Pin, I2C
-import ssd1327
-import time
+from time import sleep_ms
 
-# --- Screen setup ---
-spi = SPI(1)
-dc = Pin("DATA_COMMAND_DISPLAY")
-res = Pin("RST_DISPLAY")
-cs = Pin("CS_DISPLAY")
-from steami_ssd1327 import SSD1327Display
-display = SSD1327Display(ssd1327.WS_OLED_128X128_SPI(spi, dc, res, cs))
+from steami import Buttons, Screen
 
-# --- High-level screen API ---
-import sys
-sys.path.append("/lib")
-from steami_screen import Screen
+# --- Screen setup (first: its frame buffer needs one large block of RAM) ---
+screen = Screen()
+screen.begin()
 
-screen = Screen(display)
-
-# --- D-pad setup ---
-i2c = I2C(1)
-from mcp23009e import MCP23009E
-from mcp23009e.const import *
-
-reset = Pin("RST_EXPANDER", Pin.OUT)
-mcp = MCP23009E(i2c, address=MCP23009_I2C_ADDR, reset_pin=reset)
-
-mcp.setup(MCP23009_BTN_UP, MCP23009_DIR_INPUT, pullup=MCP23009_PULLUP)
-mcp.setup(MCP23009_BTN_DOWN, MCP23009_DIR_INPUT, pullup=MCP23009_PULLUP)
+# --- Buttons setup ---
+buttons = Buttons()
+if not buttons.begin():
+    print("D-pad unavailable:", buttons.error())
 
 # --- Menu items ---
-items = ["Temperature", "Humidity", "Distance", "Light", "Battery", "Proximity"]
+items = ["Temperature", "Humidity", "Distance", "Pressure", "Battery", "Compass"]
 selected = 0
 
 # --- Main loop ---
 while True:
-    if mcp.get_level(MCP23009_BTN_UP) == MCP23009_LOGIC_LOW:
+    # was_pressed() is True once per press: no need to wait for the release.
+    if buttons.was_pressed("UP"):
         selected = (selected - 1) % len(items)
-        time.sleep(0.2)
-
-    if mcp.get_level(MCP23009_BTN_DOWN) == MCP23009_LOGIC_LOW:
+    if buttons.was_pressed("DOWN"):
         selected = (selected + 1) % len(items)
-        time.sleep(0.2)
+    if buttons.was_pressed("A"):
+        print("Selected:", items[selected])
 
     screen.clear()
     screen.title("Menu")
     screen.menu(items, selected=selected)
     screen.show()
 
-    time.sleep(0.05)
+    sleep_ms(50)
