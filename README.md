@@ -16,6 +16,7 @@ Le même `main.py` tourne donc sans modification sur les trois releases. Voir le
 - [Lancer un tutoriel](#lancer-un-tutoriel)
 - [Captures et validation](#captures-et-validation)
 - [Organisation du dépôt](#organisation-du-dépôt)
+- [Financement](#financement)
 
 ## Liste des tutoriels
 
@@ -106,3 +107,14 @@ Le déménagement de ces outils vers [micropython-steami-tools](https://github.c
 | `docs/design-constraints.md` | Zones de l'écran et contraintes des widgets |
 | `lib/`, `sim/` | Copie de simulation de `steami_screen` et simulateur Pillow (ordinateur seulement) |
 | `validate.py`, `generate_report.py`, `tools/` | Outils de capture et de validation |
+
+## Financement
+
+Le développement de ce projet a été financé dans le cadre du projet I-NOVMICRO #2.
+
+> Opération soutenue par l'État dans le cadre de l'AMI Compétences et Métiers d'Avenir du Programme France 2030, opéré par la Caisse des Dépôts.
+
+<p>
+  <img src="https://raw.githubusercontent.com/steamicc/assets/main/financeurs/france-2030.png" alt="France 2030" height="80">
+  <img src="https://raw.githubusercontent.com/steamicc/assets/main/financeurs/banque-des-territoires-caisse-des-depots.png" alt="Banque des Territoires – Caisse des Dépôts" height="80">
+</p>
