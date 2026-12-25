@@ -28,14 +28,30 @@ RED    = (255, 85, 85)
 BLUE   = (85, 85, 255)
 YELLOW = (255, 255, 85)
 
-# --- Pixel-art face bitmaps (8x8, MSB = left) ---
+# --- Faces, in pixels of the 240 px screen (centre 120, 120) ---
+# 6 bytes per shape, drawn in order:
+# - a ring sector: cx, cy, outer radius, inner radius (0: a disc or a pie),
+#   start / 2, sweep / 2, in degrees from 3 o'clock, clockwise. With the two
+#   radii swapped, it is drawn in black;
+# - a thick bar: x0, y0, x1, y1, width, 255.
+# The eyes are those of the boot screen (steami/_boot.py).
 FACES = {
-    "happy":     (0x00, 0x24, 0x24, 0x00, 0x00, 0x42, 0x3C, 0x00),
-    "sad":       (0x00, 0x24, 0x24, 0x00, 0x00, 0x3C, 0x42, 0x00),
-    "surprised": (0x00, 0x24, 0x24, 0x00, 0x18, 0x24, 0x24, 0x18),
-    "sleeping":  (0x00, 0x00, 0x66, 0x00, 0x00, 0x18, 0x18, 0x00),
-    "angry":     (0x00, 0x42, 0x24, 0x24, 0x00, 0x3C, 0x42, 0x00),
-    "love":      (0x00, 0x66, 0xFF, 0xFF, 0x7E, 0x3C, 0x18, 0x00),
+    "happy": b"\x3d\x7f\x2e\x20\x61\x4c\xb3\x7f\x2e\x20\x61\x4c\x78\x84\x3e\x30\x13\x34",
+    "sad": b"\x3d\x7f\x2e\x20\x61\x30\xb3\x7f\x2e\x20\x7d\x30\x78\xe8\x3e\x30\x74\x26",
+    "surprised": b"\x3d\x70\x22\x14\x00\xb4\xb3\x70\x22\x14\x00\xb4\x78\xba\x16\x08\x00\xb4",
+    "sleeping": b"\x3d\x5c\x2e\x20\x0f\x3c\xb3\x5c\x2e\x20\x0f\x3c\x78\xb6\x0a\x00\x00\xb4",
+    "angry": b"\x3d\x7f\x2e\x20\x83\x2a\xb3\x7f\x2e\x20\x61\x2a\x50\x8c\x0b\x00\x00\xb4\xa0\x8c\x0b\x00\x00\xb4\x78\xe8\x3e\x30\x74\x26",
+    "love": b"\x2d\x6a\x12\x00\x00\xb4\x4d\x6a\x12\x00\x00\xb4\x3d\x94\x29\x00\x71\x2c\xa3\x6a\x12\x00\x00\xb4\xc3\x6a\x12\x00\x00\xb4\xb3\x94\x29\x00\x71\x2c\x78\x84\x3e\x30\x13\x34",
+    "skull": b"\x78\x66\x42\x00\x00\xb4\x78\x98\x2a\x00\x00\xb4\x5d\x6a\x00\x14\x00\xb4\x93\x6a\x00\x14\x00\xb4\x78\x7c\x00\x14\x1f\x1c\x78\x66\x46\x5e\x24\x02\x78\x66\x46\x5e\x2c\x02\x78\x66\x46\x5e\x34\x02",
+    "neutral": b"\x3d\x7f\x2e\x20\x61\x4c\xb3\x7f\x2e\x20\x61\x4c\x54\xb1\x9c\xb1\x0e\xff",
+    "wink": b"\x3d\x7f\x2e\x20\x61\x4c\xb3\x4a\x2e\x20\x0f\x3c\x78\x84\x3e\x30\x13\x34",
+    "joy": b"\x3d\x7f\x2e\x20\x61\x4c\xb3\x7f\x2e\x20\x61\x4c\x78\x96\x2e\x00\x00\x5a",
+    "silly": b"\x3d\x7f\x2e\x20\x61\x4c\xb3\x7f\x2e\x20\x61\x4c\x4e\xa5\xa2\xa5\x0e\xff\x8a\xab\x17\x00\x00\x5a",
+    "confused": b"\x3d\x7f\x2e\x20\x61\x4c\xb3\x7f\x2e\x20\x61\x4c\x56\xbc\x9a\xa6\x0e\xff",
+    "cool": b"\x12\x64\xde\x64\x0e\xff\x3d\x68\x28\x00\x00\x5a\xb3\x68\x28\x00\x00\x5a\x78\x84\x3e\x30\x19\x28",
+    "yes": b"\x46\x7c\x68\x9e\x14\xff\x68\x9e\xb0\x52\x14\xff\x68\x9e\x0a\x00\x00\xb4",
+    "no": b"\x4e\x4e\xa2\xa2\x14\xff\xa2\x4e\x4e\xa2\x14\xff",
+    "heart": b"\x5a\x64\x22\x00\x00\xb4\x96\x64\x22\x00\x00\xb4\x78\xbc\x57\x00\x73\x28",
 }
 
 # --- Cardinal position names ---
@@ -454,14 +470,16 @@ class Screen:
         # Center pivot
         self._fill_circle(cx, cy, 3, GRAY)
 
-    def face(self, expression, compact=False, color=LIGHT):
-        """Draw a pixel-art face expression (8x8 bitmap scaled up).
+    def face(self, expression, compact=False, color=(255, 255, 0)):
+        """Draw a face: a name of FACES, or a custom 8x8 bitmap scaled up.
+
+        Same drawing as micropython-steami-lib.
 
         Args:
-            expression: Name ("happy", "sad", "surprised", "sleeping",
-                        "angry", "love") or tuple of 8 ints (custom).
+            expression: Name of FACES ("happy", "sad", "wink", "yes"...) or
+                        tuple of 8 ints (custom, left pixel in bit 7).
             compact: If True, smaller scale leaving room for title/subtitle.
-            color: Color for lit pixels.
+            color: Color of the face, yellow by default.
         """
         if isinstance(expression, str):
             bitmap = FACES.get(expression)
@@ -471,6 +489,34 @@ class Screen:
             bitmap = expression
 
         cx, cy = self.center
+        if len(bitmap) % 6 == 0:  # the shapes of FACES
+            m = self.width * (8 if compact else 11) / 2640
+            if compact:
+                cy -= self.width // 32
+            for i in range(0, len(bitmap), 6):
+                x, y, p, q, a, b = bitmap[i:i + 6]
+                x = cx + (x - 120) * m
+                y = cy + (y - 120) * m
+                if b == 255:
+                    # Two triangles: (a, b) is the half width, across the bar.
+                    p = cx + (p - 120) * m
+                    q = cy + (q - 120) * m
+                    w = a * m / 2 / math.sqrt((p - x) ** 2 + (q - y) ** 2)
+                    a = (y - q) * w
+                    b = (p - x) * w
+                    side = (round(x + a), round(y + b),
+                            round(p - a), round(q - b))
+                    self._fill_triangle(*side, round(x - a), round(y - b),
+                                        color)
+                    self._fill_triangle(*side, round(p + a), round(q + b),
+                                        color)
+                else:
+                    self._fill_sector(round(x), round(y),
+                                      round(max(p, q) * m),
+                                      round(min(p, q) * m), a * 2, b * 2,
+                                      BLACK if p < q else color)
+            return
+
         if compact:
             scale = self.width // 16    # 8 on 128px
             ox = cx - 4 * scale
@@ -625,6 +671,28 @@ class Screen:
                 x1 = max(0, cx - dx)
                 x2 = min(self.width - 1, cx + dx)
                 self._d.line(x1, y, x2, y, color)
+
+    def _fill_sector(self, cx, cy, ro, ri, start_deg, sweep_deg, color):
+        """Filled ring between two radii (ri = 0: a disc), over an angle.
+
+        Angles in degrees from 3 o'clock, clockwise, as in _draw_arc.
+        """
+        # Sectors of at most 180 deg: (start ray, end ray).
+        middle = start_deg + min(sweep_deg, 180)
+        sectors = [(start_deg, middle)]
+        if sweep_deg > 180:
+            sectors.append((middle, start_deg + sweep_deg))
+        rays = [[round(16384 * f(math.radians(deg))) for deg in sector
+                 for f in (math.cos, math.sin)] for sector in sectors]
+        for dy in range(-ro, ro + 1):
+            for dx in range(-ro, ro + 1):
+                d2 = 4 * (dx * dx + dy * dy)
+                if d2 > (2 * ro + 1) ** 2 or ri and d2 < (2 * ri - 1) ** 2:
+                    continue
+                if sweep_deg >= 360 or any(
+                        sx * dy >= sy * dx and dx * ey >= dy * ex
+                        for sx, sy, ex, ey in rays):
+                    self._d.pixel(cx + dx, cy + dy, color)
 
     def _fill_triangle(self, x0, y0, x1, y1, x2, y2, color):
         """Filled triangle using scanline."""
