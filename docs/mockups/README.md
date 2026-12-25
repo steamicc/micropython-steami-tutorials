@@ -1,6 +1,6 @@
 # steami\_screen — Visual Report
 
-**15 tutorials** · **15/15 PASS** (SSIM ≥ 0.85) · Generated 2026-11-28
+**15 tutorials** · **15/15 PASS** (SSIM ≥ 0.85) · Generated 2026-12-25
 
 Each card shows the SVG reference mockup alongside the Pillow simulation, with the SSIM similarity score.
 
@@ -85,7 +85,7 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.face('happy')</code><br>
       <sub>Full-screen happy face expression</sub><br>
-      <sub>SSIM&nbsp;0.9879&nbsp;✅</sub>
+      <sub>SSIM&nbsp;0.9501&nbsp;✅</sub>
     </td>
     <td align='center' valign='top' width='50%'>
       <strong><a href='../../tutorials/08_smiley_sad/main.py'>Smiley — Sad</a></strong><br><br>
@@ -93,7 +93,7 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.face('sad')</code><br>
       <sub>Full-screen sad face expression</sub><br>
-      <sub>SSIM&nbsp;0.9879&nbsp;✅</sub>
+      <sub>SSIM&nbsp;0.9613&nbsp;✅</sub>
     </td>
   </tr>
   <tr>
@@ -103,7 +103,7 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.face('surprised')</code><br>
       <sub>Full-screen surprised face expression</sub><br>
-      <sub>SSIM&nbsp;0.9879&nbsp;✅</sub>
+      <sub>SSIM&nbsp;0.9386&nbsp;✅</sub>
     </td>
     <td align='center' valign='top' width='50%'>
       <strong><a href='../../tutorials/08_smiley_angry/main.py'>Smiley — Angry</a></strong><br><br>
@@ -111,7 +111,7 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.face('angry')</code><br>
       <sub>Full-screen angry face expression</sub><br>
-      <sub>SSIM&nbsp;0.9879&nbsp;✅</sub>
+      <sub>SSIM&nbsp;0.9540&nbsp;✅</sub>
     </td>
   </tr>
   <tr>
@@ -121,7 +121,7 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.face('sleeping')</code><br>
       <sub>Full-screen sleeping face expression</sub><br>
-      <sub>SSIM&nbsp;0.9879&nbsp;✅</sub>
+      <sub>SSIM&nbsp;0.9612&nbsp;✅</sub>
     </td>
     <td align='center' valign='top' width='50%'>
       <strong><a href='../../tutorials/08_smiley_love/main.py'>Smiley — Love</a></strong><br><br>
@@ -129,7 +129,7 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
       <br><code>screen.face('love')</code><br>
       <sub>Full-screen love face expression</sub><br>
-      <sub>SSIM&nbsp;0.9879&nbsp;✅</sub>
+      <sub>SSIM&nbsp;0.9571&nbsp;✅</sub>
     </td>
   </tr>
   <tr>
@@ -137,9 +137,9 @@ Each card shows the SVG reference mockup alongside the Pillow simulation, with t
       <strong><a href='../../tutorials/08_smiley_reactive/main.py'>Smiley — Reactive</a></strong><br><br>
       <img src='08_smiley_reactive.svg' width='180' title='SVG reference'>&nbsp;<img src='08_smiley_reactive_sim.png' width='180' title='Simulation'><br>
       <sub>SVG&nbsp;reference&nbsp;&nbsp;·&nbsp;&nbsp;Simulation</sub><br>
-      <br><code>screen.face(mood)</code><br>
+      <br><code>screen.face(mood, compact=True)</code><br>
       <sub>Compact face with title and mood label, reactive to sensor input</sub><br>
-      <sub>SSIM&nbsp;0.9732&nbsp;✅</sub>
+      <sub>SSIM&nbsp;0.9267&nbsp;✅</sub>
     </td>
     <td></td>
   </tr>

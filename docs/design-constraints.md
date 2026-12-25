@@ -212,17 +212,18 @@ de `-heading` : l'aiguille et le N montrent le vrai nord.
 
 ---
 
-### `face(expression, color=LIGHT)`
+### `face(expression, compact=False, color=(255, 255, 0))`
 
 | | 128×128 | 240×240 |
 |--|---------|---------|
-| Scale par pixel bitmap | (128×11)//128 = **11 px** | (240×11)//128 = **20 px** |
-| Taille totale | 88 × 88 px | 160 × 160 px |
-| Coin haut-gauche | (20, 20) | (40, 40) |
-| Coin bas-droit | (108, 108) | (200, 200) |
-| Marge haute libre | y=0→19 (pour `title`) | y=0→39 |
-| Marge basse libre | y=109→127 (pour `subtitle`) | y=201→239 |
-| Expressions | `"happy"` `"sad"` `"surprised"` `"sleeping"` `"angry"` `"love"` | idem |
+| Scale par pixel d'un bitmap personnel | (128×11)//128 = **11 px** | (240×11)//128 = **20 px** |
+| Taille d'un bitmap personnel | 88 × 88 px, de (20, 20) à (108, 108) | 160 × 160 px, de (40, 40) à (200, 200) |
+| Étendue des visages vectoriels | de (9, 19) à (119, 111) | de (17, 36) à (223, 208) |
+| Marge haute libre | y=0→18 (pour `title`) | y=0→35 |
+| Marge basse libre | y=112→127 (pour `subtitle`) | y=209→239 |
+| Avec un `subtitle` de deux lignes | `compact=True` (8/11 de la taille) | idem |
+| Visages | `"happy"` `"sad"` `"surprised"` `"sleeping"` `"angry"` `"love"` `"neutral"` `"wink"` `"joy"` `"silly"` `"confused"` `"cool"` `"skull"` | idem |
+| Signes | `"yes"` `"no"` `"heart"` | idem |
 
 ---
 

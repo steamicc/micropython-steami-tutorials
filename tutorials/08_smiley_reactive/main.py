@@ -1,6 +1,6 @@
 """
 Tutorial 08 — Reactive Smiley
-Displays pixel-art face expressions that react to distance sensor input.
+Displays face expressions that react to distance sensor input.
 
 Runs on every release (V1a, V1b, V1c): steami.Distance reads the VL53L1X.
 Bring a hand closer to the sensor to change the mood. Without a target in
@@ -46,7 +46,7 @@ while True:
 
     screen.clear()
     screen.title("Mood")
-    screen.face(expr, color=color)
+    screen.face(expr, compact=True, color=color)
     screen.subtitle(label, f"dist:{dist}mm" if dist >= 0 else "dist:--")
     screen.show()
 

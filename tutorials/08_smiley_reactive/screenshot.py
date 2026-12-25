@@ -10,7 +10,7 @@ Usage:
 
 METADATA = {
     "title": "Smiley — Reactive",
-    "widget": "screen.face(mood)",
+    "widget": "screen.face(mood, compact=True)",
     "description": "Compact face with title and mood label, reactive to sensor input",
 }
 
@@ -19,7 +19,7 @@ def draw(screen):
     """Drawing code — runs on sim and board."""
     screen.clear()
     screen.title("Mood")
-    screen.face("happy")
+    screen.face("happy", compact=True, color=GREEN)
     screen.subtitle("HAPPY", color=GREEN)
     screen.show()
 

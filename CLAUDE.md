@@ -89,10 +89,10 @@ screen.graph(data, min_val=0, max_val=100)       # graphe scrollant (data = list
 screen.menu(items, selected=0)                   # liste avec surlignage — PAS de subtitle compatible
 screen.compass(heading)                          # rose qui tourne de -heading (aiguille = nord) — immersif
 screen.watch(hours, minutes, seconds=0)          # aiguilles analogiques — widget immersif seul
-screen.face(expression, color=LIGHT)             # smiley bitmap 8×8 — immersif (peut avoir title+subtitle)
+screen.face(expression, compact=False)           # visage ou signe vectoriel, jaune par défaut — immersif (peut avoir title+subtitle)
 ```
 
-Expressions `face()` valides : `"happy"` `"sad"` `"surprised"` `"sleeping"` `"angry"` `"love"`
+Expressions `face()` valides : `"happy"` `"sad"` `"surprised"` `"sleeping"` `"angry"` `"love"` `"neutral"` `"wink"` `"joy"` `"silly"` `"confused"` `"cool"` `"skull"`, et les signes `"yes"` `"no"` `"heart"`. Un tuple de 8 octets dessine un bitmap 8×8 personnel.
 
 ### Dessin bas niveau
 
