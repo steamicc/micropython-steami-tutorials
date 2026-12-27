@@ -112,10 +112,6 @@ Le déménagement de ces outils vers [micropython-steami-tools](https://github.c
 
 Le développement de ce projet a été financé dans le cadre du projet I-NOVMICRO #2.
 
-## Licence
-
-[GPL-3.0-or-later](LICENSE).
-
 > Opération soutenue par l'État dans le cadre de l'AMI Compétences et Métiers d'Avenir du Programme France 2030, opéré par la Caisse des Dépôts, avec le soutien de la Région Sud.
 
 <p>
@@ -124,3 +120,7 @@ Le développement de ce projet a été financé dans le cadre du projet I-NOVMIC
   <img src="https://raw.githubusercontent.com/steamicc/assets/main/financeurs/region-sud.png" alt="Région Sud" height="80">
   <img src="https://raw.githubusercontent.com/steamicc/assets/main/financeurs/campus-excellence-industrie-du-futur.png" alt="Campus d'excellence Industrie du Futur Sud" height="80">
 </p>
+
+## Licence
+
+[GPL-3.0-or-later](LICENSE).
