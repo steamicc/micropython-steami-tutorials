@@ -1,5 +1,16 @@
 # Tutoriels MicroPython STeaMi
 
+> **Ce dépôt est archivé et n'est plus mis à jour.** Son contenu continue ailleurs :
+>
+> | Pour | Voir |
+> | --- | --- |
+> | Apprendre et trouver des programmes à jour | [Wiki STeaMi, MicroPython](https://wiki.steami.cc/docs/software/micropython/) et [micropython-steami-sample](https://github.com/steamicc/micropython-steami-sample/tree/main/examples) |
+> | Les widgets de l'écran, un par un | [Page Widgets du wiki](https://wiki.steami.cc/docs/software/micropython/explorer/ecran/widgets/) |
+> | Les maquettes de référence et la mesure de l'écart entre maquette et écran | [`tests/mockups` de micropython-steami-lib](https://github.com/steamicc/micropython-steami-lib/tree/main/tests/mockups) |
+> | Essayer un programme sans la carte | [Éditeur et simulateur STeaMi Python](https://python.steami.cc) |
+>
+> La suite décrit le dépôt tel qu'il était à son archivage.
+
 Tutoriels courts pour la carte [STeaMi](https://www.steami.cc/) : chacun lit un capteur (ou une entrée) et l'affiche sur l'écran rond avec un widget de `steami_screen` (valeur, barre, jauge, graphe, menu, boussole, montre, visage).
 
 Les programmes passent par la couche `steami` de [micropython-steami-lib](https://github.com/steamicc/micropython-steami-lib), intégrée au firmware MicroPython de la carte :
@@ -78,8 +89,6 @@ mpremote rtc --set run tutorials/09_watch/main.py
 
 Aucun fichier n'est à copier dans `/lib` : les bibliothèques sont intégrées au firmware.
 
-Les tutoriels ne sont pas repris dans le wiki : le bouton **Essayer sur la carte** du wiki ne les propose donc pas.
-
 ## Captures et validation
 
 Chaque tutoriel a un `screenshot.py` qui dessine un écran type avec des valeurs fixes. Ces outils tournent sur l'ordinateur, avec Python 3 :
@@ -94,8 +103,6 @@ python tools/board_validate.py      # même dessin sur la carte, via mpremote (V
 
 - `validate.py` et `generate_report.py` utilisent le simulateur Pillow de `sim/` et la copie de simulation `lib/steami_screen.py`. Cette copie suit l'API de la bibliothèque du firmware (`gauge()` sans valeur, rose de `compass()` qui tourne), mais pas sa mise en page de 240 px ni ses polices : les captures montrent l'écran de 128 px.
 - `tools/board_validate.py` exécute le dessin sur la carte avec la bibliothèque du firmware (`steami.Screen`), récupère l'image de l'écran (128 px en gris, ou 240 px en couleur sur V1c) et la compare à la capture simulée.
-
-Le déménagement de ces outils vers [micropython-steami-tools](https://github.com/steamicc/micropython-steami-tools) est suivi par [#1](https://github.com/steamicc/micropython-steami-tutorials/issues/1), [#2](https://github.com/steamicc/micropython-steami-tutorials/issues/2) et [#3](https://github.com/steamicc/micropython-steami-tutorials/issues/3).
 
 ## Organisation du dépôt
 
